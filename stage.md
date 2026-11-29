@@ -139,3 +139,6 @@
 - Editor aus Orbiter übernommen (Markdown-Felder, Ansichten Editor | MD | HTML, Einfügen aus Word, Link-Auswahl, Alt-Text-Hinweise, Datei-Karten, CodeMirror/Vim-Quelltext mit `public/vendor/codemirror-md.js`, i18n-de-Einträge). Unterschied zu Orbiter weiter nur die bekannten 64 Zeilen (`Lander:`-Markierungen); Lander-Editor immer aus dem letzten Commit + Orbiter-Diff ableiten.
 - Release v0.7.9 (GitHub, Latest): `git archive` → ZIP, **ohne PHP per Node signiert** (`/tmp/sign.mjs`-Verfahren: Ed25519 über die ZIP-Bytes, Seed = erste 32 Byte des Schlüssels, Gegenprobe gegen `Updater::PUBLIC_KEY`), `.zip.sig` als Hex. Enthält auch 0.7.6–0.7.8, die nie als Release erschienen waren.
 - Nicht im Browser getestet (kein Docker/PHP lokal).
+
+## 2026-11-20 — Idee: Ausfallsicher (Start später)
+- Gästeseite soll ohne Redaktion vollständig stehen: Bilder beim Bauen als Dateien in die statische Seite holen (Astro), statt zur Laufzeit über die Lese-API/PHP. Test auf der Weinbank-Testversion: bei gesperrter Lander-API bleiben Texte, Leiste und Reservierung, Bilder fallen aus (7 von 8 auf der Startseite). Gilt als Grundfunktion für Lander und Orbiter, Verkaufsargument gegenüber anderen Systemen. Aufwand grob 3–4 h. Noch nicht umgesetzt.
