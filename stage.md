@@ -142,3 +142,6 @@
 
 ## 2026-11-20 — Idee: Ausfallsicher (Start später)
 - Gästeseite soll ohne Redaktion vollständig stehen: Bilder beim Bauen als Dateien in die statische Seite holen (Astro), statt zur Laufzeit über die Lese-API/PHP. Test auf der Weinbank-Testversion: bei gesperrter Lander-API bleiben Texte, Leiste und Reservierung, Bilder fallen aus (7 von 8 auf der Startseite). Gilt als Grundfunktion für Lander und Orbiter, Verkaufsargument gegenüber anderen Systemen. Aufwand grob 3–4 h. Noch nicht umgesetzt.
+
+## 2026-12-09 — Paletten aus Orbiter 0.3.118
+- Signal-Palette (Anthrazit/Signalgelb, Geist Mono) übernommen; Kontrast-Korrekturen aller Themes (WCAG AA: Muted/Accent/Gold/Jade/Rot ≥ 4,5, Text ≥ 7) wie in Orbiter. Kein Release, Version bleibt 0.7.9.
