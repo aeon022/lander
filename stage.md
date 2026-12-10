@@ -145,3 +145,6 @@
 
 ## 2026-12-09 — Paletten aus Orbiter 0.3.118
 - Signal-Palette (Anthrazit/Signalgelb, Geist Mono) übernommen; Kontrast-Korrekturen aller Themes (WCAG AA: Muted/Accent/Gold/Jade/Rot ≥ 4,5, Text ≥ 7) wie in Orbiter. Kein Release, Version bleibt 0.7.9.
+
+## 2026-12-10
+- Zen neu: warme Wabi-Sabi-Erdtöne (kinari, kakishibu, koke, bengara, kuchiba, haizakura), identisch mit Orbiter 0.3.120 und der missionctl-Suite. Kontrast geprüft (Text ≥ 7, Rest ≥ 4,5 auf bg0–bg3).
