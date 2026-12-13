@@ -17,10 +17,11 @@ require_once __DIR__ . '/DigiId.php';
  */
 final class Api
 {
-    public const VERSION = '0.7.9';
+    public const VERSION = '0.7.10';
     private Pod $pod;
     private ?array $user = null;
     private const STATUSES = ['draft', 'in_review', 'published', 'scheduled'];
+    private const JSONLD_TYPES = ['Event', 'FAQPage', 'Article', 'Recipe', 'Product'];   // = JSONLD_TYPES in Orbiter core (jsonld.js)
     private const META_KEYS = [
         'site.name', 'site.url', 'site.description', 'site.locale', 'site.locales',
         'media.img_max_width', 'media.img_quality', 'media.img_convert_webp',
@@ -506,6 +507,7 @@ final class Api
             if ($s === '') { $this->json(['error' => 'slug is required'], 400); return; }
             if (!in_array($st, self::STATUSES, true)) { $this->json(['error' => 'Invalid status'], 400); return; }
             if ($this->pod->entry($col, $s, $lc)) { $this->json(['error' => "Entry \"$s\" already exists"], 409); return; }
+            if ($st !== 'draft' && ($e = $this->jsonLdErrors($col, (array)($b['data'] ?? [])))) { $this->json(['error' => 'Validation failed', 'errors' => $e], 422); return; }
             $id = $this->pod->createEntry($col, $s, (array)($b['data'] ?? []), $st, $lc);
             $this->pod->audit($id, $who, 'create');
             if ($st === 'published') Webhooks::fire($this->pod, 'publish', ['collection' => $col, 'slug' => $s]);
@@ -522,6 +524,7 @@ final class Api
             $b = $this->body(); $lc = (string)($b['locale'] ?? $locale);
             if (isset($b['status']) && !in_array($b['status'], self::STATUSES, true)) { $this->json(['error' => 'Invalid status'], 400); return; }
             if (isset($b['slug'])) $b['slug'] = $this->slugify((string)$b['slug']) ?: $slug;
+            if (in_array($b['status'] ?? null, ['published', 'scheduled', 'in_review'], true) && ($e = $this->jsonLdErrors($col, (array)($b['data'] ?? [])))) { $this->json(['error' => 'Validation failed', 'errors' => $e], 422); return; }
             $before = $this->pod->entry($col, $slug, $lc);
             if (!$this->pod->updateEntry($col, $slug, $b + ['locale' => $lc])) { $this->json(['error' => 'Not found'], 404); return; }
             $after = $this->pod->entry($col, $b['slug'] ?? $slug, $lc);
@@ -960,6 +963,23 @@ final class Api
         $s = strtr(mb_strtolower(trim($s)), ['ä' => 'ae', 'ö' => 'oe', 'ü' => 'ue', 'ß' => 'ss']);
         $s = iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $s) ?: $s;
         return trim(preg_replace('/[^a-z0-9]+/', '-', $s), '-');
+    }
+
+    /** Structured-data fields (type jsonld) must hold a schema.org object Orbiter knows, as validJsonLd() in Orbiter core. Checked on publish only, like Orbiter. */
+    private function jsonLdErrors(string $col, array $data): array
+    {
+        $schema = json_decode((string)($this->pod->collection($col)['schema'] ?? '{}'), true) ?: [];
+        $err = [];
+        foreach ($schema as $key => $f) {
+            if (($f['type'] ?? '') !== 'jsonld') continue;
+            $v = $data[$key] ?? null;
+            if ($v === null || $v === '' || $v === []) continue;
+            $lbl = $f['label'] ?? $key;
+            if (!is_array($v) || array_is_list($v)) $err[] = "$lbl: must be an object";
+            elseif (!in_array($v['@type'] ?? null, self::JSONLD_TYPES, true)) $err[] = "$lbl: @type must be one of " . implode(', ', self::JSONLD_TYPES);
+            elseif (strlen(json_encode($v, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) > 20000) $err[] = "$lbl: too large (max 20 kB)";
+        }
+        return $err;
     }
 
     private function body(): array

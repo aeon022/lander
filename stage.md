@@ -140,6 +140,13 @@
 - Release v0.7.9 (GitHub, Latest): `git archive` → ZIP, **ohne PHP per Node signiert** (`/tmp/sign.mjs`-Verfahren: Ed25519 über die ZIP-Bytes, Seed = erste 32 Byte des Schlüssels, Gegenprobe gegen `Updater::PUBLIC_KEY`), `.zip.sig` als Hex. Enthält auch 0.7.6–0.7.8, die nie als Release erschienen waren.
 - Nicht im Browser getestet (kein Docker/PHP lokal).
 
+## 2026-12-13 — 0.7.10: Feldtyp «Structured data» (jsonld), wie Orbiter admin 0.3.122
+- `public/editor.html` und `public/schema.html`: Patch aus Orbiter (a1d6cbe4) unverändert übernommen (Formular für Event, FAQPage, Article, Recipe, Product mit JSON-Vorschau).
+- `src/Api.php` `jsonLdErrors()`: beim Veröffentlichen/Planen/Review Objekt mit bekanntem `@type`, max. 20 kB, sonst 422 (wie `validJsonLd` in Orbiter core); Entwürfe und leere Felder gehen durch.
+- README: Ausgabe auf der Website mit `<` → `\u003c`.
+- Getestet (Docker PHP 8.3, Wegwerf-Pod): falscher Typ 422, Liste 422, Entwurf 201, gültig 201, leer 201. Editor-Oberfläche nur in Orbiter im Browser getestet (gleicher Code).
+- Noch nicht als Release gebaut/signiert (`git archive` + `scripts/sign-release.php`).
+
 ## 2026-12-13 — Ausfallsicher als Grundfunktion (astro/lander-medien.mjs)
 - `astro/lander-medien.mjs`: `medienUrl()` + Astro-Integration `landerMedien()`; mit `PUBLIC_BILDER_LOKAL=1` werden alle Bilder beim Bauen Dateien der Seite (`dist/medien/`), 3 Versuche je Bild, fehlendes Bild bricht den Bau ab. Test: `node --test astro/lander-medien.test.mjs`. README «Fail-safe images»; Ordner nicht im Release-ZIP.
 - Eingebaut (Kopie in `src/lib/`): weinbank-2k27 (bisheriges und neues Design, Ausgabe identisch zur alten eigenen Lösung, 333 bzw. 144 Bilder), psychiaterin-graz-at (Blogbilder; im Browser nachgeladene Beiträge bleiben live).

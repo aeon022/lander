@@ -80,6 +80,17 @@ const events = await fetch('https://redaktion.example.at/api/public/events').the
 
 Add your site's origin to `public_origins` in the config so browsers may read the API.
 
+### Structured data (JSON-LD)
+
+A field of type `jsonld` (Schema → field type «Structured data») gives an entry schema.org data for rich search results: Event, FAQPage, Article, Recipe or Product, filled in with a short form. Lander checks it on publish (an object with a known `@type`, at most 20 kB) and the public API returns it as an object. Render it in the page head; escape `<` so a title can never close the script tag:
+
+```astro
+---
+const ld = entry.data.sd && { '@context': 'https://schema.org', ...entry.data.sd };
+---
+{ld && <script type="application/ld+json" set:html={JSON.stringify(ld).replace(/</g, '\\u003c')} />}
+```
+
 ### Fail-safe images (Astro)
 
 By default the site's images are loaded from Lander at runtime, so they disappear when Lander (or PHP on the host) is down. [`astro/lander-medien.mjs`](astro/lander-medien.mjs) makes them part of the build instead: copy the file into your site (no dependencies), build image URLs with `medienUrl()` and add the `landerMedien()` integration.
