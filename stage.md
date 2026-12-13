@@ -145,7 +145,7 @@
 - `src/Api.php` `jsonLdErrors()`: beim Veröffentlichen/Planen/Review Objekt mit bekanntem `@type`, max. 20 kB, sonst 422 (wie `validJsonLd` in Orbiter core); Entwürfe und leere Felder gehen durch.
 - README: Ausgabe auf der Website mit `<` → `\u003c`.
 - Getestet (Docker PHP 8.3, Wegwerf-Pod): falscher Typ 422, Liste 422, Entwurf 201, gültig 201, leer 201. Editor-Oberfläche nur in Orbiter im Browser getestet (gleicher Code).
-- Noch nicht als Release gebaut/signiert (`git archive` + `scripts/sign-release.php`).
+- Release v0.7.10 auf GitHub (ZIP + Ed25519-Signatur, gegen Updater::PUBLIC_KEY geprüft).
 
 ## 2026-12-13 — Ausfallsicher als Grundfunktion (astro/lander-medien.mjs)
 - `astro/lander-medien.mjs`: `medienUrl()` + Astro-Integration `landerMedien()`; mit `PUBLIC_BILDER_LOKAL=1` werden alle Bilder beim Bauen Dateien der Seite (`dist/medien/`), 3 Versuche je Bild, fehlendes Bild bricht den Bau ab. Test: `node --test astro/lander-medien.test.mjs`. README «Fail-safe images»; Ordner nicht im Release-ZIP.
