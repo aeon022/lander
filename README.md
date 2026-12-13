@@ -80,6 +80,23 @@ const events = await fetch('https://redaktion.example.at/api/public/events').the
 
 Add your site's origin to `public_origins` in the config so browsers may read the API.
 
+### Fail-safe images (Astro)
+
+By default the site's images are loaded from Lander at runtime, so they disappear when Lander (or PHP on the host) is down. [`astro/lander-medien.mjs`](astro/lander-medien.mjs) makes them part of the build instead: copy the file into your site (no dependencies), build image URLs with `medienUrl()` and add the `landerMedien()` integration.
+
+```js
+// src/lib/lander.ts
+import { medienUrl } from './lander-medien.mjs';
+const opts = { lander: import.meta.env.PUBLIC_LANDER_URL, lokal: import.meta.env.PUBLIC_BILDER_LOKAL === '1', basis: import.meta.env.BASE_URL };
+export const bildUrl = (id: string, w: number, ar?: string, fmt = 'webp') => medienUrl(id, { ...opts, w, ar, fmt });
+
+// astro.config.mjs
+import { landerMedien } from './src/lib/lander-medien.mjs';
+export default defineConfig({ integrations: [landerMedien()] });
+```
+
+Build with `PUBLIC_BILDER_LOKAL=1`: every image points to `<base>/medien/<id>-<width>[-<ratio>].<format>`, and after the build the integration downloads exactly those variants from Lander into `dist/medien/` (8 in parallel, 3 tries each). If one is missing, the build fails rather than uploading a page with gaps. Without the variable, URLs stay live as before. The texts are already safe if your build falls back to a snapshot of the API.
+
 ## Backup, restore, move
 
 - **Automatic:** after an admin signs in, Lander writes `data/backups/auto-<date>.pod` when the newest one is older than `auto_backup_days` (7) and keeps `auto_backup_keep` (8). No cron needed.
