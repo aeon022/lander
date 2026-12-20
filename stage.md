@@ -161,3 +161,8 @@
 
 ## 2026-12-10
 - Zen neu: warme Wabi-Sabi-Erdtöne (kinari, kakishibu, koke, bengara, kuchiba, haizakura), identisch mit Orbiter 0.3.120 und der missionctl-Suite. Kontrast geprüft (Text ≥ 7, Rest ≥ 4,5 auf bg0–bg3).
+
+## 2026-12-20 — 0.7.11: Bildfelder im Editor größer (wie Orbiter admin 0.3.124)
+- `public/editor.html`: belegtes Bildfeld 280 px hoch, Bild mit `object-fit: contain` (vorher 72 px, beschnitten). Per Screenshot an nachgebautem Feld geprüft, nicht im laufenden Admin.
+- Ollama-Tunnel-Hinweis (Orbiter 0.3.125) bewusst nicht übernommen: auf PHP-Webhosting ist ein SSH-Tunnel meist nicht möglich.
+- Release v0.7.11 auf GitHub (ZIP + Ed25519-Signatur).
