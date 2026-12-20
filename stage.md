@@ -166,3 +166,10 @@
 - `public/editor.html`: belegtes Bildfeld 280 px hoch, Bild mit `object-fit: contain` (vorher 72 px, beschnitten). Per Screenshot an nachgebautem Feld geprüft, nicht im laufenden Admin.
 - Ollama-Tunnel-Hinweis (Orbiter 0.3.125) bewusst nicht übernommen: auf PHP-Webhosting ist ein SSH-Tunnel meist nicht möglich.
 - Release v0.7.11 auf GitHub (ZIP + Ed25519-Signatur).
+
+## 2026-12-20 — Hilfe-Bereich und Obsidian aus Orbiter (unveröffentlicht)
+- Oberfläche wie Orbiter bis 0.3.128 (ohne KI): Editor (Formeln, Überschriften, /orbiter/media), Hilfe lädt nicht neu, Source Serif 4, Schalter Hilfe/Obsidian.
+- `src/Guides.php`: eingebaute Anleitungen (`src/guides/`, Bilder `public/guides/`, Screenshots aus Lander) und `/api/obsidian/{plugin,vault}.zip` (Plugin in `src/obsidian/`, gebaut in Orbiter).
+- `Api::bareMedia()`: Bilder aus dem Plugin werden als bloße Medien-ID gespeichert.
+- Getestet in Docker PHP 8.3: Plugin-Durchlauf (holen, ändern, Bild, Notizen), Anmeldung aus echtem Obsidian, Hilfe als Admin und Redakteur, Schalter.
+- Offen: Medien-Verwendungszählung fehlt in Lander (Kachel zeigt «ungenutzt»).

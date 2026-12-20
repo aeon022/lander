@@ -28,6 +28,8 @@ The content lives in one SQL file (`content.pod`, a plain SQLite database, only 
 - **The real Orbiter admin:** Station mode, themes, dock, editor and media library, served as static files and backed by a PHP API with the same paths and JSON shapes.
 - **Live read API:** `/api/public/<collection>[/<slug>]` with CORS for your sites and a short cache (10 s by default). Image, file and media fields are resolved to `{ id, url, alt, type }`.
 - **Image variants:** `/api/public/media/<id>?w=800&ar=16:9&fmt=webp`, resized, cropped around the focal point and re-encoded (GD), cached on disk. Sizes, ratios and formats snap to fixed sets, so the cache stays bounded.
+- **Built-in help:** guides with screenshots under Help, for editors and admins; can be switched off in the settings.
+- **Obsidian:** download the Orbiter plugin or a ready vault from the account page and write entries in Obsidian.
 - **Markdown import:** `.md` with frontmatter through Admin → Import or `bin/lander import-md`.
 - **Media as files:** uploads go to `public/media/` (this folder is not part of the release ZIP, so unpacking a release over your install cannot overwrite your uploads; never "replace" the folder by hand) (JPG, PNG, WebP, GIF, AVIF, PDF, audio and video; real file type checked, PHP execution blocked there).
 - **Music and video:** MP3, M4A, AAC, OGG, WAV, FLAC, MP4, WebM and MOV upload as media files and are served with range requests (Safari can seek). New installs allow 40 MB per upload (`max_upload_mb`).

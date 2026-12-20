@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/Pod.php';
+require_once __DIR__ . '/Guides.php';
 require_once __DIR__ . '/Backup.php';
 require_once __DIR__ . '/Rebase.php';
 require_once __DIR__ . '/Image.php';
@@ -26,7 +27,7 @@ final class Api
         'site.name', 'site.url', 'site.description', 'site.locale', 'site.locales',
         'media.img_max_width', 'media.img_quality', 'media.img_convert_webp',
         'dashboard.notes', 'dashboard.todos', 'dashboard.show_calendar', 'dashboard.show_recent',
-        'dashboard.show_collections', 'dashboard.show_workspace', 'ui.theme', 'workflow.review',
+        'dashboard.show_collections', 'dashboard.show_workspace', 'ui.theme', 'workflow.review', 'help.enabled', 'obsidian.enabled',
         'format_version', 'nav.hidden', 'nav.groups', 'nav.links', 'nav.order', 'build.webhook_url', 'site.preview',
     ];
     private const MEDIA_TYPES = [
@@ -79,6 +80,7 @@ final class Api
             $r === 'auth' && ($seg[1] ?? '') === 'me' => $this->json(['user' => $this->user, 'totp' => !empty(($this->pod->userByName($this->user['username']) ?? [])['totp_enabled'])]),
             $r === 'info' => $this->info(),
             $r === 'help' && $m === 'GET' => $this->help(),
+            $r === 'obsidian' && $m === 'GET' && $n === 2 && in_array($seg[1], ['plugin.zip', 'vault.zip'], true) => $this->obsidian(basename($seg[1], '.zip')),
             $r === 'meta' && $n === 1 && $m === 'GET' => $this->metaAll(),
             $r === 'meta' && $n === 1 && $m === 'PUT' => $this->metaPut(),
             $r === 'meta' && $n === 2 && $m === 'GET' => $this->metaGet($seg[1]),
@@ -393,6 +395,7 @@ final class Api
             'formatVersion' => $this->pod->getMeta('format_version') ?? '1',
             'adminVersion' => 'Lander ' . self::VERSION . ' · UI from Orbiter 0.3.116',
             'collections' => $cols,
+            'help' => $this->pod->getMeta('help.enabled') !== '0', 'obsidian' => $this->obsidianOn(),
             'nav' => ['hidden' => array_values(array_filter(array_map('trim', explode(',', $hidden)))), 'groups' => json_decode($this->pod->getMeta('nav.groups') ?? 'null', true), 'links' => json_decode($this->pod->getMeta('nav.links') ?: 'null', true), 'order' => array_values(array_filter((array)json_decode($this->pod->getMeta('nav.order') ?: '[]', true), 'is_string'))],
         ]);
     }
@@ -400,13 +403,26 @@ final class Api
     private function metaAllowed(string $k): bool { return in_array($k, self::META_KEYS, true) || preg_match('/^(preview_url|templates)\.[a-z0-9_-]+$/', $k) === 1; }
     private function metaAll(): void { $o = []; foreach (self::META_KEYS as $k) $o[$k] = $this->pod->getMeta($k); $this->json($o); }
     private function metaGet(string $k): void { $k = str_replace('~', '.', $k); $this->metaAllowed($k) ? $this->json(['key' => $k, 'value' => $this->pod->getMeta($k)]) : $this->json(['error' => 'Key not allowed'], 403); }
-    private const META_ADMIN_ONLY = ['site.url', 'workflow.review', 'format_version', 'build.webhook_url', 'nav.links'];
+    private const META_ADMIN_ONLY = ['site.url', 'workflow.review', 'help.enabled', 'obsidian.enabled', 'format_version', 'build.webhook_url', 'nav.links'];
     /** Non-admins must not change site-wide settings; preview URLs are admin-only and may only be http(s) or site-relative (they end up in an <a href>). */
     /** Read-only help view (hilfe.html): entries of the 'anleitungen' collection for every signed-in user (drafts included). */
     private function help(): void
     {
+        if ($this->pod->getMeta('help.enabled') === '0') { $this->json([]); return; }
         $rows = $this->pod->collection('anleitungen') ? $this->pod->entries('anleitungen') : [];
-        $this->json(array_map(fn($e) => ['slug' => $e['slug'], 'data' => $e['data'], 'updated_at' => $e['updated_at'] ?? null], $rows));
+        $own = array_map(fn($e) => ['slug' => $e['slug'], 'data' => $e['data'], 'updated_at' => $e['updated_at'] ?? null], $rows);
+        $this->json(array_merge($own, Guides::builtIn($this->isAdmin(), $this->obsidianOn(), $this->basePath(), $this->serverUrl())));
+    }
+
+    private function obsidianOn(): bool { return $this->pod->getMeta('obsidian.enabled') !== '0'; }
+    private function basePath(): string { return (string)($this->cfg['base_path'] ?? ''); }
+    private function serverUrl(): string { return ($this->https() ? 'https://' : 'http://') . ($_SERVER['HTTP_HOST'] ?? 'localhost') . $this->basePath(); }
+
+    private function obsidian(string $what): void
+    {
+        if (!$this->obsidianOn()) { $this->json(['error' => 'Obsidian is turned off in the settings'], 404); return; }
+        if (!class_exists('ZipArchive')) { $this->json(['error' => 'ZIP is not available on this server (PHP zip extension).'], 501); return; }
+        Guides::download($what, (string)$this->cfg['data_dir'], $this->basePath(), $this->serverUrl(), array_column($this->pod->collections(), 'id'));
     }
     /** nav.links = {"Gruppe": [{"label": "...", "url": "https://… oder /…"}]}; die Adressen landen in einem <a href>. */
     private static function validNavLinks(mixed $v): bool
@@ -508,7 +524,7 @@ final class Api
             if (!in_array($st, self::STATUSES, true)) { $this->json(['error' => 'Invalid status'], 400); return; }
             if ($this->pod->entry($col, $s, $lc)) { $this->json(['error' => "Entry \"$s\" already exists"], 409); return; }
             if ($st !== 'draft' && ($e = $this->jsonLdErrors($col, (array)($b['data'] ?? [])))) { $this->json(['error' => 'Validation failed', 'errors' => $e], 422); return; }
-            $id = $this->pod->createEntry($col, $s, (array)($b['data'] ?? []), $st, $lc);
+            $id = $this->pod->createEntry($col, $s, self::bareMedia((array)($b['data'] ?? [])), $st, $lc);
             $this->pod->audit($id, $who, 'create');
             if ($st === 'published') Webhooks::fire($this->pod, 'publish', ['collection' => $col, 'slug' => $s]);
             $this->json($this->pod->entry($col, $s, $lc), 201); return;
@@ -525,6 +541,7 @@ final class Api
             if (isset($b['status']) && !in_array($b['status'], self::STATUSES, true)) { $this->json(['error' => 'Invalid status'], 400); return; }
             if (isset($b['slug'])) $b['slug'] = $this->slugify((string)$b['slug']) ?: $slug;
             if (in_array($b['status'] ?? null, ['published', 'scheduled', 'in_review'], true) && ($e = $this->jsonLdErrors($col, (array)($b['data'] ?? [])))) { $this->json(['error' => 'Validation failed', 'errors' => $e], 422); return; }
+            if (isset($b['data'])) $b['data'] = self::bareMedia((array)$b['data']);
             $before = $this->pod->entry($col, $slug, $lc);
             if (!$this->pod->updateEntry($col, $slug, $b + ['locale' => $lc])) { $this->json(['error' => 'Not found'], 404); return; }
             $after = $this->pod->entry($col, $b['slug'] ?? $slug, $lc);
@@ -575,6 +592,13 @@ final class Api
         if ($sub === 'locales' && $m === 'GET') { $this->json($this->pod->all('SELECT locale, status, updated_at FROM _entries WHERE collection_id = ? AND slug = ? AND deleted_at IS NULL', [$col, $slug])); return; }
         if ($sub === 'comments') { $this->json([]); return; }
         $this->json(['error' => 'Not available in Lander'], 501);
+    }
+
+    /** The Obsidian plugin writes /orbiter/media/<id>; Lander's editor and websites use the bare id. */
+    private static function bareMedia(array $data): array
+    {
+        if (is_string($data['body'] ?? null)) $data['body'] = preg_replace('#\]\(/orbiter/media/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\)#', ']($1)', $data['body']);
+        return $data;
     }
 
     private function bulk(string $col): void
