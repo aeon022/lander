@@ -173,3 +173,4 @@
 - `Api::bareMedia()`: Bilder aus dem Plugin werden als bloße Medien-ID gespeichert.
 - Getestet in Docker PHP 8.3: Plugin-Durchlauf (holen, ändern, Bild, Notizen), Anmeldung aus echtem Obsidian, Hilfe als Admin und Redakteur, Schalter.
 - Offen: Medien-Verwendungszählung fehlt in Lander (Kachel zeigt «ungenutzt»).
+- 0.7.12 als Release veröffentlicht (Orbiter admin 0.3.129 zuvor auf npm, wegen Plugin-Quelltext).
