@@ -174,3 +174,7 @@
 - Getestet in Docker PHP 8.3: Plugin-Durchlauf (holen, ändern, Bild, Notizen), Anmeldung aus echtem Obsidian, Hilfe als Admin und Redakteur, Schalter.
 - Offen: Medien-Verwendungszählung fehlt in Lander (Kachel zeigt «ungenutzt»).
 - 0.7.12 als Release veröffentlicht (Orbiter admin 0.3.129 zuvor auf npm, wegen Plugin-Quelltext).
+
+## 2026-12-21 — Medien-Verwendung
+- `Api::mediaUsage()` (`GET /api/media/usage`): zählt Verweise auf Medien-IDs in Einträgen (Bildfelder, bloße IDs im Markdown, `/media/<id>`; Papierkorb zählt mit), liefert `usage`, `unused`, `broken` wie Orbiter. Die Kacheln in Medien zeigen jetzt «verwendet in n Einträgen»/«ungenutzt», Filter «Ungenutzt» und «Broken refs» funktionieren.
+- Getestet in Docker PHP 8.3 (Wegwerf-Instanz): Bild im Markdown, Bildfeld, ungenutztes Bild, kaputter Verweis, Eintrag im Papierkorb. Noch kein Release.

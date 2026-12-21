@@ -627,7 +627,7 @@ final class Api
             $sql = 'SELECT id, filename, mime_type, size, alt, folder, url, focal_x, focal_y, created_at FROM _media' . ($f !== null ? ' WHERE folder = ?' : '') . ' ORDER BY created_at DESC';
             $this->json($this->pod->all($sql, $f !== null ? [$f] : [])); return;
         }
-        if ($id === 'usage') { $this->json(['usage' => new stdClass(), 'unused' => [], 'broken' => []]); return; }
+        if ($id === 'usage') { $this->json($this->mediaUsage()); return; }
         if ($id === null && $m === 'POST') { $this->upload(); return; }
         $item = $id ? $this->pod->one('SELECT * FROM _media WHERE id = ?', [$id]) : null;
         if (!$item) { $this->json(['error' => 'Not found'], 404); return; }
@@ -644,6 +644,31 @@ final class Api
             $this->json(['ok' => true]); return;
         }
         $this->json(['error' => 'Not available in Lander'], 501);
+    }
+
+    // Where each file is referenced: media id inside entry data (picker fields, bare ids in Markdown, /media/<id> URLs).
+    // Trashed entries count too (they can be restored). Broken = a Markdown image or /media/ URL whose file is gone.
+    private function mediaUsage(): array
+    {
+        $uuid = '[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}';
+        $ids = array_column($this->pod->all('SELECT id FROM _media'), 'id');
+        $known = array_flip($ids);
+        $usage = []; $broken = [];
+        foreach ($this->pod->all('SELECT collection_id, slug, data FROM _entries') as $e) {
+            $d = (string)$e['data'];
+            $title = $e['slug']; $j = json_decode($d, true); if (is_array($j) && is_string($j['title'] ?? null) && $j['title'] !== '') $title = $j['title'];
+            $refs = [];
+            if (preg_match_all('~' . $uuid . '~', $d, $m)) foreach ($m[0] as $r) if (isset($known[$r])) $refs[$r] = true;
+            foreach ($ids as $i) if (!preg_match('~^' . $uuid . '$~', $i) && str_contains($d, '"' . $i . '"')) $refs[$i] = true;   // imported, non-UUID ids
+            foreach (array_keys($refs) as $r) {
+                $usage[$r] ??= ['count' => 0, 'entries' => []];
+                $usage[$r]['count']++;
+                $usage[$r]['entries'][] = ['collection' => $e['collection_id'], 'slug' => $e['slug'], 'title' => $title];
+            }
+            if (preg_match_all('~\]\((' . $uuid . ')\)|media/(' . $uuid . ')~', $d, $m, PREG_SET_ORDER))
+                foreach ($m as $x) { $r = $x[1] !== '' ? $x[1] : ($x[2] ?? ''); if ($r !== '' && !isset($known[$r])) $broken[$e['collection_id'] . '/' . $e['slug'] . '/' . $r] = ['collection' => $e['collection_id'], 'slug' => $e['slug'], 'title' => $title, 'mediaId' => $r]; }
+        }
+        return ['usage' => $usage ?: new stdClass(), 'unused' => array_values(array_filter($ids, fn($i) => !isset($usage[$i]))), 'broken' => array_values($broken)];
     }
 
     private function upload(): void
